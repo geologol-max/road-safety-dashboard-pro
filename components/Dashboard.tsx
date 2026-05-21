@@ -530,8 +530,8 @@ const Dashboard: React.FC<DashboardProps> = ({ data }) => {
               <TrendingUp className="w-6 h-6" />
             </div>
             <div>
-              <h3 className="text-2xl font-black text-white">Análisis de Inteligencia Vial</h3>
-              <p className="text-slate-500 text-sm font-medium">Generado automáticamente basado en métricas actuales</p>
+              <h3 className="text-2xl font-black text-white">Resumen Ejecutivo de Gestión Vial</h3>
+              <p className="text-slate-500 text-sm font-medium">Generado automáticamente a partir de métricas locales de operación</p>
             </div>
           </div>
 
