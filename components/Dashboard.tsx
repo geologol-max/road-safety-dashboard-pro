@@ -1,15 +1,12 @@
 
-import React, { useMemo, useState, useEffect } from 'react';
+import React, { useMemo } from 'react';
 import { 
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, 
   PieChart, Pie, Cell, AreaChart, Area, Legend, LabelList
 } from 'recharts';
-import { Users, Clock, Map, TrendingUp, AlertTriangle, Truck, Navigation2, Sun, Moon, FileText, Download, Loader2, CheckCircle2 } from 'lucide-react';
+import { Users, Clock, Map, TrendingUp, AlertTriangle, Truck, Navigation2, Sun, Moon } from 'lucide-react';
 import { RawEventData } from '../types';
 import { processRawData } from '../utils/dataProcessor';
-import { generateDashboardAnalysis, AIAnalysis } from '../services/aiService';
-import jsPDF from 'jspdf';
-import html2canvas from 'html2canvas';
 
 interface DashboardProps {
   data: RawEventData[];
@@ -72,86 +69,6 @@ const StatCard: React.FC<{
 
 const Dashboard: React.FC<DashboardProps> = ({ data }) => {
   const stats = useMemo(() => processRawData(data), [data]);
-  const [analysis, setAnalysis] = useState<AIAnalysis | null>(null);
-  const [isGeneratingAnalysis, setIsGeneratingAnalysis] = useState(false);
-  const [isExporting, setIsExporting] = useState(false);
-
-  useEffect(() => {
-    const fetchAnalysis = async () => {
-      setIsGeneratingAnalysis(true);
-      const result = await generateDashboardAnalysis(stats);
-      setAnalysis(result);
-      setIsGeneratingAnalysis(false);
-    };
-    fetchAnalysis();
-  }, [stats]);
-
-  const exportToPDF = async () => {
-    setIsExporting(true);
-    const dashboardElement = document.getElementById('dashboard-content');
-    const analysisElement = document.getElementById('analysis-content');
-    
-    if (!dashboardElement || !analysisElement) {
-      setIsExporting(false);
-      return;
-    }
-
-    try {
-      const pdf = new jsPDF('p', 'mm', 'a4');
-      const pageWidth = pdf.internal.pageSize.getWidth();
-      const pageHeight = pdf.internal.pageSize.getHeight();
-      const margin = 10;
-
-      // Page 1: Dashboard Charts
-      const canvas = await html2canvas(dashboardElement, {
-        scale: 2,
-        useCORS: true,
-        backgroundColor: '#020617'
-      });
-      
-      const imgData = canvas.toDataURL('image/png');
-      const imgWidth = pageWidth - (margin * 2);
-      const imgHeight = (canvas.height * imgWidth) / canvas.width;
-      
-      pdf.setFillColor(2, 6, 23); // Dark background
-      pdf.rect(0, 0, pageWidth, pageHeight, 'F');
-      
-      pdf.setFontSize(18);
-      pdf.setTextColor(255, 255, 255);
-      pdf.text('Informe VialGuard Pro Analytics', margin, 15);
-      pdf.setFontSize(10);
-      pdf.text(`Generado el: ${new Date().toLocaleString()}`, margin, 22);
-      
-      pdf.addImage(imgData, 'PNG', margin, 30, imgWidth, imgHeight);
-
-      // Page 2: Analysis and Recommendations
-      pdf.addPage();
-      pdf.setFillColor(2, 6, 23);
-      pdf.rect(0, 0, pageWidth, pageHeight, 'F');
-      
-      const analysisCanvas = await html2canvas(analysisElement, {
-        scale: 2,
-        useCORS: true,
-        backgroundColor: '#020617'
-      });
-      
-      const analysisImgData = analysisCanvas.toDataURL('image/png');
-      const analysisImgWidth = pageWidth - (margin * 2);
-      const analysisImgHeight = (analysisCanvas.height * analysisImgWidth) / analysisCanvas.width;
-      
-      pdf.setFontSize(18);
-      pdf.setTextColor(255, 255, 255);
-      pdf.text('Análisis y Recomendaciones', margin, 15);
-      
-      pdf.addImage(analysisImgData, 'PNG', margin, 30, analysisImgWidth, analysisImgHeight);
-
-      pdf.save(`Informe_Seguridad_Vial_${new Date().toISOString().split('T')[0]}.pdf`);
-    } catch (error) {
-      console.error("Error generating PDF:", error);
-    } finally {
-      setIsExporting(false);
-    }
-  };
 
   const typeData = Object.entries(stats.eventsByType).map(([name, value]) => ({ name, value: value as number }));
   const totalTypeEvents = typeData.reduce((acc, curr) => acc + curr.value, 0) || 1;
@@ -179,32 +96,12 @@ const Dashboard: React.FC<DashboardProps> = ({ data }) => {
 
   return (
     <div className="space-y-8 pb-20 animate-in fade-in duration-700">
-      {/* Header with Export Button */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-3xl font-black text-white">Panel de Control Operativo</h2>
-          <p className="text-slate-500 font-medium">Visualización de métricas críticas y cumplimiento de servicio</p>
-        </div>
-        <button 
-          onClick={exportToPDF}
-          disabled={isExporting || isGeneratingAnalysis}
-          className="bg-white text-slate-950 px-6 py-3 rounded-xl font-black flex items-center gap-2 hover:scale-105 transition-all shadow-xl disabled:opacity-50 disabled:hover:scale-100"
-        >
-          {isExporting ? (
-            <>
-              <Loader2 className="w-5 h-5 animate-spin" />
-              <span>GENERANDO PDF...</span>
-            </>
-          ) : (
-            <>
-              <Download className="w-5 h-5" />
-              <span>EXPORTAR INFORME PDF</span>
-            </>
-          )}
-        </button>
+      <div>
+        <h2 className="text-3xl font-black text-white">Panel de Control Operativo</h2>
+        <p className="text-slate-500 font-medium">Visualización de métricas críticas y cumplimiento de servicio</p>
       </div>
 
-      <div id="dashboard-content" className="space-y-8">
+      <div className="space-y-8">
         {/* KPI Section */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <StatCard 
@@ -517,81 +414,7 @@ const Dashboard: React.FC<DashboardProps> = ({ data }) => {
         </div>
       </div>
     </div>
-
-    {/* Analysis Section */}
-      <div id="analysis-content" className="bg-slate-900 border border-slate-800 p-8 rounded-[2rem] shadow-2xl relative overflow-hidden">
-        <div className="absolute top-0 right-0 p-8 opacity-10">
-          <FileText className="w-32 h-32 text-blue-500" />
-        </div>
-        
-        <div className="relative z-10">
-          <div className="flex items-center gap-3 mb-8">
-            <div className="p-3 rounded-xl bg-blue-500/10 text-blue-500">
-              <TrendingUp className="w-6 h-6" />
-            </div>
-            <div>
-              <h3 className="text-2xl font-black text-white">Resumen Ejecutivo de Gestión Vial</h3>
-              <p className="text-slate-500 text-sm font-medium">Generado automáticamente a partir de métricas locales de operación</p>
-            </div>
-          </div>
-
-          {isGeneratingAnalysis ? (
-            <div className="flex flex-col items-center justify-center py-12 space-y-4">
-              <Loader2 className="w-10 h-10 text-blue-500 animate-spin" />
-              <p className="text-slate-400 font-bold animate-pulse text-sm uppercase tracking-widest">Sintetizando información...</p>
-            </div>
-          ) : analysis ? (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
-              <div className="space-y-6">
-                <div>
-                  <h4 className="text-blue-400 font-black uppercase tracking-widest text-xs mb-3 flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4" />
-                    Análisis de Situación
-                  </h4>
-                  <p className="text-slate-300 leading-relaxed text-sm">
-                    {analysis.analysis}
-                  </p>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                <div className="space-y-4">
-                  <h4 className="text-emerald-400 font-black uppercase tracking-widest text-xs mb-3 flex items-center gap-2">
-                    <Sun className="w-4 h-4" />
-                    Recomendaciones Preventivas
-                  </h4>
-                  <ul className="space-y-3">
-                    {analysis.preventiveRecommendations.map((rec, i) => (
-                      <li key={i} className="flex gap-3 text-sm text-slate-400">
-                        <span className="text-emerald-500 font-bold">•</span>
-                        <span>{rec}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <div className="space-y-4">
-                  <h4 className="text-rose-400 font-black uppercase tracking-widest text-xs mb-3 flex items-center gap-2">
-                    <AlertTriangle className="w-4 h-4" />
-                    Recomendaciones Correctivas
-                  </h4>
-                  <ul className="space-y-3">
-                    {analysis.correctiveRecommendations.map((rec, i) => (
-                      <li key={i} className="flex gap-3 text-sm text-slate-400">
-                        <span className="text-rose-500 font-bold">•</span>
-                        <span>{rec}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-            </div>
-          ) : (
-            <p className="text-slate-500 italic">No se pudo cargar el análisis.</p>
-          )}
-        </div>
-      </div>
-    </div>
+  </div>
   );
 };
 
